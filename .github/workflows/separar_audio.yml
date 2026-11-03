@@ -19,12 +19,12 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          # Quitamos cache: 'pip' porque no tenemos requirements.txt
 
-      - name: Instalar FFmpeg y Demucs
+      - name: Instalar FFmpeg, Numpy y Demucs
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
+          pip install numpy
           pip install demucs
 
       - name: Cachear modelo de Demucs (1GB)
