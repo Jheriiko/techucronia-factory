@@ -1,9 +1,12 @@
 import json, os, subprocess, requests, urllib.parse, glob
+
 with open('guion.json', 'r') as f:
-    ESCENAS = json.load(f)
+    DATA = json.load(f)
+    
+ESCENAS = DATA["escenas"]
+api_key = DATA.get("api_key", "")
 NOMBRE = "video_final"
 TOTAL_ESCENAS = len(ESCENAS)
-api_key = os.environ.get('POLLINATIONS_API_KEY')
 headers = {'Authorization': f'Bearer {api_key}'}
 
 for i, esc in enumerate(ESCENAS):
