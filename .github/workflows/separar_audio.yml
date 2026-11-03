@@ -1,10 +1,10 @@
-name: Separar Audio (Demucs con Cache)
+name: Separar Audio (Demucs)
 
 on:
   workflow_dispatch:
     inputs:
-      file_url:
-        description: 'URL directa del MP3'
+      song_filename:
+        description: 'Nombre del archivo en el release'
         required: true
         type: string
 
@@ -27,15 +27,20 @@ jobs:
           pip install numpy
           pip install demucs
 
+      - name: Descargar Audio desde Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Descargar el archivo desde el release "audio-temp"
+          gh release download audio-temp -p "${{ github.event.inputs.song_filename }}" -O input.mp3 --clobber
+          ls -lh input.mp3
+
       - name: Cachear modelo de Demucs (1GB)
         uses: actions/cache@v4
         id: cache-demucs
         with:
           path: ~/.cache/torch
           key: ${{ runner.os }}-demucs-model-v1
-
-      - name: Descargar Audio
-        run: wget "${{ github.event.inputs.file_url }}" -O input.mp3
 
       - name: Separar Pistas con IA (Demucs)
         run: python -m demucs --mp3 input.mp3
