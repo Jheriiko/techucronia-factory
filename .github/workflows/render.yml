@@ -1,0 +1,27 @@
+name: Render Ucronia en la Nube
+on:
+  workflow_dispatch:
+    inputs:
+      guion_json:
+        description: 'Guion en formato JSON'
+        required: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Instalar Python y Dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fluidsynth libcairo2-dev libpango1.0-dev pkg-config python3-dev
+          pip install manim mido requests edge-tts rich
+      - name: Ejecutar Script
+        run: |
+          echo '${{ github.event.inputs.guion_json }}' > guion.json
+          python3 render_cloud.py
+      - name: Subir Video
+        uses: actions/upload-artifact@v3
+        with:
+          name: video-final
+          path: "*.mp4"
