@@ -1,0 +1,48 @@
+name: Buscar y Separar Audio (Demucs)
+
+on:
+  workflow_dispatch:
+    inputs:
+      song_name:
+        description: 'Nombre de la canción a buscar'
+        required: true
+        type: string
+
+jobs:
+  separar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar dependencias (FFmpeg + Demucs + YT-DLP)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install demucs yt-dlp
+
+      - name: Buscar y Descargar Audio de YouTube
+        run: |
+          # ytsearch1: busca el primer resultado en YouTube
+          yt-dlp -x --audio-format mp3 -o "input.mp3" "ytsearch1:${{ github.event.inputs.song_name }}"
+
+      - name: Separar Pistas con IA (Demucs)
+        run: |
+          python -m demucs --mp3 input.mp3
+
+      - name: Comprimir resultados
+        run: |
+          cd separated/htdemucs/input
+          zip -r ../../../../pistas_separadas.zip .
+          
+      - name: Subir pistas separadas
+        uses: actions/upload-artifact@v4
+        with:
+          name: pistas-audio
+          path: pistas_separadas.zip
+          retention-days: 1
