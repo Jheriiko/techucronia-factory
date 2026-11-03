@@ -31,8 +31,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Descargar el archivo desde el release "audio-temp"
-          gh release download audio-temp -p "${{ github.event.inputs.song_filename }}" -O input.mp3 --clobber
+          # Descargar el archivo desde el release "audio-temp-v2"
+          gh release download audio-temp-v2 -p "${{ github.event.inputs.song_filename }}" -O input.mp3 --clobber
           ls -lh input.mp3
 
       - name: Cachear modelo de Demucs (1GB)
