@@ -16,8 +16,15 @@ for i, esc in enumerate(ESCENAS):
     
     url = f"https://gen.pollinations.ai/image/{urllib.parse.quote(esc['prompt'])}?width=1080&height=1920&nologo=true&model=flux"
     r = requests.get(url, headers=headers)
-    with open(f"i_{i}.jpg", "wb") as f: f.write(r.content)
+    file_path = f"i_{i}.jpg"
     
+    if r.status_code == 200 and len(r.content) > 5000:
+        with open(file_path, "wb") as f:
+            f.write(r.content)
+    else:
+        print(f"⚠️ Error en imagen {i} (Código: {r.status_code}). Usando fondo negro.")
+        subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=black:s=1080x1920:d=1", "-frames:v", "1", file_path], check=True)
+        
     scenes_props.append({"text": esc["texto"], "image": f"i_{i}.jpg", "duration": 6})
 
 print("Concatenando audios y aplicando Loudnorm (-14 LUFS)...")
@@ -30,7 +37,7 @@ subprocess.run([
     "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "44100", "voice_master.wav"
 ])
 
-print("Generando música (con fallback a silencio si falla)...")
+print("Generando música (con fallback a silencio)...")
 try:
     import mido
     from mido import MidiFile, MidiTrack, Message, MetaMessage, bpm2tempo
@@ -48,13 +55,12 @@ try:
     track.append(MetaMessage('end_of_track', time=0))
     mid.save('m.mid')
     
-    # Verificar si el soundfont existe, si no, usar un silencio
     if os.path.exists("res/soundfont.sf2"):
         subprocess.run(["fluidsynth", "-ni", "-F", "music.wav", "-r", "44100", "-g", "0.3", "res/soundfont.sf2", "m.mid"], check=True)
     else:
         raise FileNotFoundError("SoundFont no encontrado")
 except Exception as e:
-    print(f"⚠️ Aviso de música: {e}. Generando pista de silencio...")
+    print(f"⚠️ Aviso: {e}. Generando silencio...")
     subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-t", "120", "music.wav"], check=True)
 
 print("Generando props para Remotion...")
@@ -68,7 +74,7 @@ subprocess.run("cp voice_master.wav music.wav i_*.jpg public/", shell=True)
 
 subprocess.run([
     "npx", "remotion", "render", "src/index.ts", "TechUcronia", 
-    "video_final.mp4", "--props=props.json"
+    "video_final.mp4", "--props=props.json", "--public-dir=public"
 ], check=True)
 
 print("¡Video Listo!")
