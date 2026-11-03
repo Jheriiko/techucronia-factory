@@ -19,16 +19,13 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: 'pip' # Caché automático para paquetes de Python
+          cache: 'pip'
 
-      - name: Cachear FFmpeg y dependencias del sistema
-        uses: walsh128/cache-apt-pkgs-action@latest
-        with:
-          packages: ffmpeg
-          version: 1.0
-
-      - name: Instalar Demucs
-        run: pip install demucs
+      - name: Instalar FFmpeg y Demucs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install demucs
 
       - name: Cachear modelo de Demucs (1GB)
         uses: actions/cache@v4
