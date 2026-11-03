@@ -1,28 +1,21 @@
+import React, { useEffect, useRef } from 'react';
 import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, spring, useVideoConfig } from 'remotion';
+import * as PIXI from 'pixi.js';
 
-export const Video = ({ scenes, audio, music }) => {
+export const Video = ({ scenes, audio, music }: any) => {
   return (
-    <AbsoluteFill style={{ backgroundColor: '#030712' }}>
+    <AbsoluteFill style={{ backgroundColor: '#02040a' }}>
       {audio && <Audio src={staticFile(audio)} />}
-      {music && <Audio src={staticFile(music)} volume={0.3} />}
+      {music && <Audio src={staticFile(music)} volume={0.25} />}
       
-      {/* Fondo Cyberpunk con Líneas de Perspectiva */}
-      <div style={{
-        position: 'absolute', width: '100%', height: '100%',
-        backgroundImage: 'linear-gradient(rgba(0, 255, 255, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 0, 255, 0.04) 1px, transparent 1px)',
-        backgroundSize: '60px 60px',
-      }} />
-
-      {scenes.map((scene, index) => {
+      {scenes.map((scene: any, index: number) => {
         const durationInFrames = scene.duration * 30;
         const startFrame = index * durationInFrames;
-        
-        // Alternar personajes: Par = Hombre (Alpha), Impar = Mujer (Beta)
         const isMale = index % 2 === 0;
 
         return (
           <Sequence key={index} from={startFrame} durationInFrames={durationInFrames}>
-            <SceneComponent scene={scene} isMale={isMale} />
+            <PixiSceneComponent scene={scene} isMale={isMale} />
           </Sequence>
         );
       })}
@@ -30,161 +23,71 @@ export const Video = ({ scenes, audio, music }) => {
   );
 };
 
-const SceneComponent = ({ scene, isMale }) => {
+const PixiSceneComponent = ({ scene, isMale }: any) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-
-  const charsToShow = Math.floor(frame / 1.5);
-  const displayedText = scene.text.slice(0, charsToShow);
-  const scaleAnim = spring({ frame, fps, config: { damping: 12, stiffness: 120 } });
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const primaryColor = isMale ? '#00FFFF' : '#FF00FF';
-  const secondaryColor = isMale ? '#FF00FF' : '#00FFFF';
-  const nameLabel = isMale ? 'SYS_ALPHA // EL HOMBRE' : 'SYS_BETA // LA MUJER';
+  const nameLabel = isMale ? 'SYS_ALPHA // HOMBRE' : 'SYS_BETA // MUJER';
+  const charsToShow = Math.floor(frame / 1.3);
+  const displayedText = scene.text.slice(0, charsToShow);
+  const scaleAnim = spring({ frame, fps, config: { damping: 14, stiffness: 110 } });
+
+  useEffect(() => {
+    if (!canvasRef.current) return;
+    const app = new PIXI.Application({
+      view: canvasRef.current,
+      width: 1080,
+      height: 1920,
+      backgroundAlpha: 0,
+      antialias: true,
+    });
+    const particlesCount = 80;
+    const graphics = new PIXI.Graphics();
+    const colorHex = isMale ? 0x00FFFF : 0xFF00FF;
+
+    for (let i = 0; i < particlesCount; i++) {
+      const x = (Math.sin(i + frame * 0.05) * 0.5 + 0.5) * 1080;
+      const y = ((i * 25 + frame * 4) % 1920);
+      const radius = Math.random() * 4 + 2;
+      graphics.beginFill(colorHex, Math.random() * 0.7 + 0.3);
+      graphics.drawCircle(x, y, radius);
+      graphics.endFill();
+    }
+    app.stage.addChild(graphics);
+    return () => { app.destroy(true, true); };
+  }, [frame, isMale]);
 
   return (
-    <AbsoluteFill style={{ 
-      justifyContent: 'space-between', 
-      alignItems: 'center', 
-      padding: '80px 40px',
-      flexDirection: 'column' 
-    }}>
+    <AbsoluteFill style={{ justifyContent: 'space-between', alignItems: 'center', padding: '90px 40px' }}>
+      <canvas ref={canvasRef} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />
       
-      {/* CABECERA: DUPLICADO DE TARJETAS DE PERSONAJES (HUD SPLIT) */}
-      <div style={{
-        width: '100%',
-        display: 'flex',
-        justifyContent: 'space-around',
-        alignItems: 'center',
-        zIndex: 10,
-      }}>
-        {/* Panel Personaje Hombre */}
-        <div style={{
-          width: '42%',
-          padding: '20px',
-          borderRadius: '15px',
-          background: isMale ? 'rgba(0, 255, 255, 0.12)' : 'rgba(10, 15, 30, 0.6)',
-          border: `2px solid ${isMale ? '#00FFFF' : '#1e293b'}`,
-          boxShadow: isMale ? '0 0 25px rgba(0, 255, 255, 0.4)' : 'none',
-          opacity: isMale ? 1 : 0.4,
-          transform: `scale(${isMale ? 1.05 : 0.95})`,
-          transition: 'all 0.3s ease',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '15px'
-        }}>
-          <div style={{
-            width: '60px', height: '60px', borderRadius: '50%',
-            background: '#00FFFF22', border: '2px solid #00FFFF',
-            display: 'flex', justifyContent: 'center', alignItems: 'center',
-            fontSize: '28px'
-          }}>👨‍💻</div>
-          <div>
-            <div style={{ color: '#00FFFF', fontFamily: 'monospace', fontSize: '14px', fontWeight: 'bold' }}>ALPHA</div>
-            <div style={{ color: '#fff', fontFamily: 'monospace', fontSize: '12px' }}>{isMale ? 'HABLANDO...' : 'EN ESPERA'}</div>
-          </div>
+      <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', zIndex: 10 }}>
+        <div style={{ width: '45%', padding: '18px', borderRadius: '16px', background: isMale ? 'rgba(0, 255, 255, 0.15)' : 'rgba(10, 15, 30, 0.7)', border: \`2px solid \${isMale ? '#00FFFF' : '#1e293b'}\`, boxShadow: isMale ? '0 0 30px rgba(0, 255, 255, 0.5)' : 'none', backdropFilter: 'blur(10px)', opacity: isMale ? 1 : 0.35, transform: \`scale(\${isMale ? 1.05 : 0.95})\`, transition: 'all 0.2s ease' }}>
+          <div style={{ color: '#00FFFF', fontFamily: 'monospace', fontWeight: 'bold', fontSize: '16px' }}>SYS_ALPHA</div>
+          <div style={{ color: '#A0AEC0', fontFamily: 'monospace', fontSize: '12px' }}>{isMale ? 'TRANSMITIENDO...' : 'SILENCIO'}</div>
         </div>
-
-        {/* Panel Personaje Mujer */}
-        <div style={{
-          width: '42%',
-          padding: '20px',
-          borderRadius: '15px',
-          background: !isMale ? 'rgba(255, 0, 255, 0.12)' : 'rgba(10, 15, 30, 0.6)',
-          border: `2px solid ${!isMale ? '#FF00FF' : '#1e293b'}`,
-          boxShadow: !isMale ? '0 0 25px rgba(255, 0, 255, 0.4)' : 'none',
-          opacity: !isMale ? 1 : 0.4,
-          transform: `scale(${!isMale ? 1.05 : 0.95})`,
-          transition: 'all 0.3s ease',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '15px'
-        }}>
-          <div style={{
-            width: '60px', height: '60px', borderRadius: '50%',
-            background: '#FF00FF22', border: '2px solid #FF00FF',
-            display: 'flex', justifyContent: 'center', alignItems: 'center',
-            fontSize: '28px'
-          }}>👩‍⚖️</div>
-          <div>
-            <div style={{ color: '#FF00FF', fontFamily: 'monospace', fontSize: '14px', fontWeight: 'bold' }}>BETA</div>
-            <div style={{ color: '#fff', fontFamily: 'monospace', fontSize: '12px' }}>{!isMale ? 'HABLANDO...' : 'EN ESPERA'}</div>
-          </div>
+        <div style={{ width: '45%', padding: '18px', borderRadius: '16px', background: !isMale ? 'rgba(255, 0, 255, 0.15)' : 'rgba(10, 15, 30, 0.7)', border: \`2px solid \${!isMale ? '#FF00FF' : '#1e293b'}\`, boxShadow: !isMale ? '0 0 30px rgba(255, 0, 255, 0.5)' : 'none', backdropFilter: 'blur(10px)', opacity: !isMale ? 1 : 0.35, transform: \`scale(\${!isMale ? 1.05 : 0.95})\`, transition: 'all 0.2s ease' }}>
+          <div style={{ color: '#FF00FF', fontFamily: 'monospace', fontWeight: 'bold', fontSize: '16px' }}>SYS_BETA</div>
+          <div style={{ color: '#A0AEC0', fontFamily: 'monospace', fontSize: '12px' }}>{!isMale ? 'TRANSMITIENDO...' : 'SILENCIO'}</div>
         </div>
       </div>
 
-      {/* CENTRO: DIÁLOGO ACTIVO CON EFECTO DE ESCRITURA */}
-      <div style={{
-        width: '92%',
-        transform: `scale(${scaleAnim})`,
-        zIndex: 20,
-        margin: 'auto 0'
-      }}>
-        <div style={{
-          backgroundColor: 'rgba(5, 10, 25, 0.92)',
-          border: `3px solid ${primaryColor}`,
-          borderRadius: '20px',
-          padding: '45px 35px',
-          boxShadow: `0 0 40px ${primaryColor}60, inset 0 0 25px ${primaryColor}30`,
-          position: 'relative'
-        }}>
-          {/* Etiqueta flotante del hablante */}
-          <div style={{
-            position: 'absolute',
-            top: '-18px',
-            left: '30px',
-            backgroundColor: primaryColor,
-            color: '#030712',
-            fontFamily: 'monospace',
-            fontWeight: '900',
-            fontSize: '14px',
-            padding: '4px 15px',
-            borderRadius: '8px',
-            letterSpacing: '2px',
-          }}>
-            {nameLabel}
-          </div>
-
-          <h1 style={{
-            color: '#FFFFFF',
-            fontFamily: 'monospace',
-            fontSize: '52px',
-            fontWeight: 'bold',
-            textAlign: 'left',
-            textShadow: `0 0 15px ${primaryColor}`,
-            margin: 0,
-            lineHeight: 1.3
-          }}>
-            {displayedText}
-            <span style={{ color: secondaryColor, opacity: frame % 20 > 10 ? 1 : 0 }}>_</span>
+      <div style={{ width: '95%', zIndex: 20, transform: \`scale(\${scaleAnim})\` }}>
+        <div style={{ backgroundColor: 'rgba(2, 6, 23, 0.92)', border: \`3px solid \${primaryColor}\`, borderRadius: '24px', padding: '40px 30px', boxShadow: \`0 0 50px \${primaryColor}40\`, position: 'relative' }}>
+          <span style={{ position: 'absolute', top: '-16px', left: '25px', background: primaryColor, color: '#000', fontFamily: 'monospace', fontWeight: '900', fontSize: '13px', padding: '3px 12px', borderRadius: '6px' }}>{nameLabel}</span>
+          <h1 style={{ color: '#FFFFFF', fontFamily: 'monospace', fontSize: '50px', fontWeight: 'bold', lineHeight: 1.25, margin: 0, textShadow: \`0 0 20px \${primaryColor}\` }}>
+            {displayedText}<span style={{ color: primaryColor, opacity: frame % 10 > 5 ? 1 : 0 }}>_</span>
           </h1>
         </div>
       </div>
 
-      {/* PIE DE PÁGINA: ECUALIZADOR DINÁMICO */}
-      <div style={{
-        width: '100%',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'flex-end',
-        gap: '12px',
-        height: '70px',
-        zIndex: 10
-      }}>
-        {[...Array(12)].map((_, i) => {
-          const barHeight = 15 + Math.abs(Math.sin(frame * 0.3 + i * 0.5)) * 55;
-          return (
-            <div key={i} style={{
-              width: '18px',
-              height: `${barHeight}px`,
-              backgroundColor: primaryColor,
-              boxShadow: `0 0 15px ${primaryColor}`,
-              borderRadius: '4px 4px 0 0'
-            }} />
-          );
-        })}
+      <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end', height: '60px', zIndex: 10 }}>
+        {[...Array(16)].map((_, i) => (
+          <div key={i} style={{ width: '12px', height: \`\${10 + Math.abs(Math.sin(frame * 0.4 + i)) * 50}px\`, backgroundColor: primaryColor, boxShadow: \`0 0 12px \${primaryColor}\`, borderRadius: '4px' }} />
+        ))}
       </div>
-
     </AbsoluteFill>
   );
 };
