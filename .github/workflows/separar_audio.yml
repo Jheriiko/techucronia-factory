@@ -1,4 +1,4 @@
-name: Separar Audio (Demucs)
+name: Separar Audio (Demucs con Cache)
 
 on:
   workflow_dispatch:
@@ -19,26 +19,35 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+          cache: 'pip' # Caché automático para paquetes de Python
 
-      - name: Instalar dependencias
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
-          pip install demucs
+      - name: Cachear FFmpeg y dependencias del sistema
+        uses: walsh128/cache-apt-pkgs-action@latest
+        with:
+          packages: ffmpeg
+          version: 1.0
+
+      - name: Instalar Demucs
+        run: pip install demucs
+
+      - name: Cachear modelo de Demucs (1GB)
+        uses: actions/cache@v4
+        id: cache-demucs
+        with:
+          path: ~/.cache/torch
+          key: ${{ runner.os }}-demucs-model-v1
 
       - name: Descargar Audio
-        run: |
-          wget "${{ github.event.inputs.file_url }}" -O input.mp3
+        run: wget "${{ github.event.inputs.file_url }}" -O input.mp3
 
       - name: Separar Pistas con IA (Demucs)
-        run: |
-          python -m demucs --mp3 input.mp3
+        run: python -m demucs --mp3 input.mp3
 
       - name: Comprimir resultados
         run: |
           cd separated/htdemucs/input
           zip -r ../../../../pistas_separadas.zip .
-          
+
       - name: Subir pistas
         uses: actions/upload-artifact@v4
         with:
