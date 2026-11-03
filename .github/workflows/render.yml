@@ -1,21 +1,14 @@
-name: Render Ucronía Video
-
+name: Render Ucronia en la Nube (Remotion)
 on:
   workflow_dispatch:
     inputs:
       guion_json:
         description: 'Guion en formato JSON'
         required: true
-        type: string
-
-permissions:
-  contents: write
-  actions: write
 
 jobs:
   render:
     runs-on: ubuntu-latest
-    
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,23 +17,27 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      
-      - name: Install Dependencies
+          
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          
+      - name: Install System Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fluidsynth libcairo2-dev libpango1.0-dev pkg-config fonts-roboto
-          pip install manim mido python-rtmidi edge-tts requests pyyaml pillow rich
-      
+          sudo apt-get install -y ffmpeg fluidsynth libcairo2-dev libpango1.0-dev pkg-config python3-dev
+          pip install mido requests edge-tts
+          
       - name: Create Guion File
         run: |
-          echo '${{ inputs.guion_json }}' > guion.json
-      
+          echo '${{ github.event.inputs.guion_json }}' > guion.json
+          
       - name: Render Video
         run: python3 render_cloud.py
-      
+        
       - name: Upload Video
         uses: actions/upload-artifact@v4
         with:
           name: video-final
           path: "*.mp4"
-          retention-days: 7
